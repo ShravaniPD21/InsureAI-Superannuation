@@ -1,0 +1,764 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Insurance Advisor BOT — Superannuation</title>
+<style>
+:root{
+  --bg:#0f1724;
+  --card:#0b1220;
+  --accent:#6ee7b7;
+  --muted:#94a3b8;
+  --glass: rgba(255,255,255,0.04);
+  --bubble-user: linear-gradient(135deg,#0284c7,#0369a1);
+  --bubble-bot: linear-gradient(135deg,#111827,#0f1724);
+  --success:#10b981;
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+}
+html,body{height:100%;}
+body{
+  margin:0;
+  background: radial-gradient(1200px 400px at 10% 10%, rgba(14,165,233,0.05), transparent 8%),
+              linear-gradient(180deg,#071029 0%, var(--bg) 100%);
+  color:#e6eef8;
+  -webkit-font-smoothing:antialiased;
+  -moz-osx-font-smoothing:grayscale;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  padding:2rem;
+}
+.app{
+  width:min(1100px,98vw);
+  height:min(820px,95vh);
+  display:grid;
+  grid-template-columns: 380px 1fr;
+  gap:20px;
+}
+/* Left column (profile + summary) */
+.side {
+  background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+  border-radius:14px;
+  padding:20px;
+  box-shadow: 0 8px 30px rgba(2,6,23,0.6);
+  display:flex;
+  flex-direction:column;
+  gap:12px;
+  overflow:auto;
+}
+.brand{
+  display:flex;
+  gap:12px;
+  align-items:center;
+}
+.logo{
+  width:46px;height:46px;border-radius:10px;
+  background: linear-gradient(135deg,var(--accent), #60a5fa);
+  display:flex; align-items:center;justify-content:center;font-weight:700;color:#04203a;
+  box-shadow: 0 6px 16px rgba(6,95,70,0.12);
+}
+h1{font-size:18px;margin:0}
+p.lead{color:var(--muted); margin:0; font-size:13px}
+.wizard {
+  margin-top:6px;
+  background:var(--glass);
+  border-radius:12px;padding:12px;display:grid;gap:10px;
+}
+.field{display:flex;flex-direction:column;gap:6px}
+label{font-size:13px;color:var(--muted)}
+input[type="text"], input[type="number"], select {
+  background:transparent;border:1px solid rgba(255,255,255,0.06);padding:10px;border-radius:8px;color:inherit;
+  outline:none;font-size:14px;
+}
+.small{font-size:12px;color:var(--muted)}
+.btn{
+  border:0;padding:10px 14px;border-radius:10px;background:linear-gradient(90deg,var(--accent),#34d399);color:#022029;font-weight:600;cursor:pointer;
+  box-shadow:0 6px 18px rgba(16,185,129,0.12);
+}
+.summary {
+  margin-top:auto;
+  background: linear-gradient(180deg, rgba(255,255,255,0.01), transparent);
+  padding:12px;border-radius:10px;border:1px solid rgba(255,255,255,0.02);
+}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{background:rgba(255,255,255,0.03);padding:8px 10px;border-radius:999px;font-size:13px;color:var(--muted);}
+/* Right column (chat) */
+.chatbox{
+  background: linear-gradient(180deg, rgba(255,255,255,0.01), rgba(255,255,255,0.00));
+  border-radius:14px;padding:18px;display:flex;flex-direction:column;height:100%;box-shadow:0 8px 40px rgba(2,6,23,0.6);
+}
+.messages{
+  flex:1;
+  overflow:auto;
+  padding-right:6px;
+  display:flex;flex-direction:column;
+  gap:12px;
+  scroll-behavior:smooth;
+}
+.msg{max-width:75%;padding:12px 14px;border-radius:12px;line-height:1.4; font-size:14px}
+.bot{align-self:flex-start;background:var(--bubble-bot); border:1px solid rgba(255,255,255,0.03); color:#d8eefe;}
+.user{align-self:flex-end;background:var(--bubble-user); color:white;border:1px solid rgba(255,255,255,0.06)}
+.meta{font-size:12px;color:var(--muted);margin-top:6px}
+.inputbar{
+  display:flex;gap:10px;margin-top:12px;align-items:center;
+}
+.input{
+  flex:1;display:flex;gap:8px;
+  background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+  padding:8px;border-radius:12px;border:1px solid rgba(255,255,255,0.02);
+}
+textarea{width:100%;height:48px;background:transparent;border:none;resize:none;color:inherit;padding:6px;font-size:14px;outline:none;}
+.action-btn{background:transparent;border:1px solid rgba(255,255,255,0.04);padding:8px;border-radius:10px;color:var(--muted);cursor:pointer}
+.typing{display:inline-block;width:36px;height:12px}
+.dot{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--muted);margin:0 2px;opacity:0.6;animation:blink 1s infinite;}
+@keyframes blink{0%{opacity:0.2}50%{opacity:1}100%{opacity:0.2}}
+/* recommendation cards */
+.rec-card{background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));border-radius:10px;padding:12px;border:1px solid rgba(255,255,255,0.03);display:flex;flex-direction:column;gap:8px}
+.rec-title{display:flex;align-items:center;gap:10px}
+.pill{background:rgba(255,255,255,0.03);padding:6px 8px;border-radius:999px;font-weight:600;color:var(--muted);font-size:13px}
+/* thinking animation */
+.thinking {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px;
+  background: rgba(255,255,255,0.03);
+  border-radius: 12px;
+  margin-bottom: 12px;
+  font-size: 14px;
+  color: var(--muted);
+}
+.thinking-dots {
+  display: flex;
+  gap: 4px;
+}
+.thinking-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background-color: var(--accent);
+  animation: pulse 1.5s infinite ease-in-out;
+}
+.thinking-dot:nth-child(2) {
+  animation-delay: 0.2s;
+}
+.thinking-dot:nth-child(3) {
+  animation-delay: 0.4s;
+}
+@keyframes pulse {
+  0%, 100% { opacity: 0.4; transform: scale(0.8); }
+  50% { opacity: 1; transform: scale(1); }
+}
+/* responsive */
+@media (max-width:980px){
+  .app{grid-template-columns:1fr; height:96vh}
+  .side{order:2;max-height:280px}
+  .chatbox{order:1}
+}
+</style>
+</head>
+<body>
+<div class="app" role="application" aria-label="Insurance Advisor Bot">
+  <!-- LEFT: Profile / Controls -->
+  <aside class="side" aria-label="Profile and settings">
+    <div class="brand">
+      <div class="logo">IA</div>
+      <div>
+        <h1>InsureAI — Superannuation Advisor</h1>
+        <p class="lead">Personalized insurance recommendations using rules & predictive heuristics.</p>
+      </div>
+    </div>
+    <div class="wizard" id="wizard">
+      <div class="field">
+        <label for="name">Full name</label>
+        <input id="name" type="text" placeholder="e.g. Priya N." />
+      </div>
+      <div class="field">
+        <label for="age">Age</label>
+        <input id="age" type="number" min="18" max="100" placeholder="35" />
+      </div>
+      <div class="field">
+        <label for="income">Annual Income (gross, USD)</label>
+        <input id="income" type="number" min="0" placeholder="54000" />
+      </div>
+      <div class="field">
+        <label for="family">Family size (dependents)</label>
+        <select id="family">
+          <option value="0">0 — Single</option>
+          <option value="1">1</option>
+          <option value="2">2</option>
+          <option value="3">3+</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="health">Health status</label>
+        <select id="health">
+          <option value="good">Good</option>
+          <option value="average">Average</option>
+          <option value="poor">Poor</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="risk">Risk tolerance</label>
+        <select id="risk">
+          <option value="low">Low</option>
+          <option value="moderate">Moderate</option>
+          <option value="high">High</option>
+        </select>
+      </div>
+      <div style="display:flex;gap:8px;margin-top:6px;">
+        <button id="saveProfile" class="btn">Save profile</button>
+        <button id="resetProfile" class="action-btn">Reset</button>
+      </div>
+    </div>
+    <div class="summary" aria-live="polite">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <div><strong>Quick tips</strong></div>
+        <div class="small">Last saved: <span id="savedAt">—</span></div>
+      </div>
+      <div style="margin-top:8px;font-size:13px;color:var(--muted)">
+        - For superannuation users, match cover to income replacement & outstanding debts.<br>
+        - Consider Trauma and Total & Permanent Disability (TPD) inside superannuation to protect savings.<br>
+        - Income protection often outside super provides monthly replacement.
+      </div>
+      <div style="margin-top:12px">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <strong>Actions</strong>
+          <div style="display:flex;gap:8px">
+            <button id="exportProfile" class="action-btn" title="Export profile">Export</button>
+            <button id="clearStorage" class="action-btn" title="Clear saved data">Clear</button>
+          </div>
+        </div>
+        <div style="margin-top:10px" class="chips" id="savedChips">
+          <!-- summary chips injected here -->
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- RIGHT: Chat UI -->
+  <main class="chatbox" role="main">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
+      <div>
+        <strong>Chat with InsureAI</strong>
+        <div class="small">Get tailored insurance guidance for superannuation users</div>
+      </div>
+      <div class="small" id="status">Mode: <em>Demo</em></div>
+    </div>
+    <div class="messages" id="messages" aria-live="polite" aria-relevant="additions">
+      <!-- initial bot message -->
+    </div>
+    <div class="inputbar" role="region" aria-label="Chat input">
+      <div class="input" role="textbox" aria-label="Message input">
+        <textarea id="userInput" placeholder="Ask me about life/TPD/trauma/income protection inside super..."></textarea>
+      </div>
+      <button id="sendBtn" class="btn">Send</button>
+    </div>
+  </main>
+</div>
+
+<script>
+/************************************************************************
+ * Insurance Advisor BOT - Frontend Prototype
+ * - Enhanced with thinking animations and improved response system
+ ************************************************************************/
+
+// Utilities
+const $ = id => document.getElementById(id);
+const messages = $('messages');
+
+// Profile state
+let profile = {
+  name: '',
+  age: null,
+  income: null,
+  family: 0,
+  health: 'good',
+  risk: 'moderate',
+  savedAt: null
+};
+
+// Initialize: load from localStorage
+function loadProfile() {
+  const raw = localStorage.getItem('insure_profile_v1');
+  if (raw) {
+    profile = JSON.parse(raw);
+    $('name').value = profile.name || '';
+    $('age').value = profile.age || '';
+    $('income').value = profile.income || '';
+    $('family').value = profile.family || 0;
+    $('health').value = profile.health || 'good';
+    $('risk').value = profile.risk || 'moderate';
+    $('savedAt').textContent = profile.savedAt ? new Date(profile.savedAt).toLocaleString() : '—';
+    renderSavedChips();
+  }
+}
+
+function saveProfile() {
+  profile.name = $('name').value.trim() || 'User';
+  profile.age = parseInt($('age').value) || null;
+  profile.income = parseFloat($('income').value) || null;
+  profile.family = parseInt($('family').value) || 0;
+  profile.health = $('health').value;
+  profile.risk = $('risk').value;
+  profile.savedAt = Date.now();
+  localStorage.setItem('insure_profile_v1', JSON.stringify(profile));
+  $('savedAt').textContent = new Date(profile.savedAt).toLocaleString();
+  renderSavedChips();
+  addBotMessage("Profile saved! I can now give tailored recommendations. Ask me about 'recommended cover', 'TPD', 'trauma', 'income protection' or 'compare policies'.");
+}
+
+function resetProfile() {
+  localStorage.removeItem('insure_profile_v1');
+  profile = {name:'',age:null,income:null,family:0,health:'good',risk:'moderate',savedAt:null};
+  $('name').value='';
+  $('age').value='';
+  $('income').value='';
+  $('family').value=0;
+  $('health').value='good';
+  $('risk').value='moderate';
+  $('savedAt').textContent = '—';
+  renderSavedChips();
+  addBotMessage("Profile reset. You can fill in your details anytime.");
+}
+
+function renderSavedChips(){
+  const container = $('savedChips');
+  container.innerHTML = '';
+  const items = [
+    ['Name', profile.name || '—'],
+    ['Age', profile.age || '—'],
+    ['Income', profile.income ? '$' + profile.income.toLocaleString() : '—'],
+    ['Family', profile.family],
+    ['Health', profile.health],
+    ['Risk', profile.risk]
+  ];
+  items.forEach(i=>{
+    const el = document.createElement('div');
+    el.className='chip';
+    el.textContent = `${i[0]}: ${i[1]}`;
+    container.appendChild(el);
+  });
+}
+
+// Chat UI helpers
+function addBotMessage(text, html=false){
+  const wrap = document.createElement('div');
+  wrap.className='msg bot rec-card';
+  if (html) wrap.innerHTML = text;
+  else wrap.textContent = text;
+  messages.appendChild(wrap);
+  scrollBottom();
+}
+
+function addUserMessage(text){
+  const wrap = document.createElement('div');
+  wrap.className='msg user';
+  wrap.textContent = text;
+  messages.appendChild(wrap);
+  scrollBottom();
+}
+
+function addThinkingIndicator() {
+  const thinkingEl = document.createElement('div');
+  thinkingEl.className = 'thinking';
+  thinkingEl.id = 'thinkingIndicator';
+  thinkingEl.innerHTML = `
+    <span>Analyzing your request</span>
+    <div class="thinking-dots">
+      <div class="thinking-dot"></div>
+      <div class="thinking-dot"></div>
+      <div class="thinking-dot"></div>
+    </div>
+  `;
+  messages.appendChild(thinkingEl);
+  scrollBottom();
+}
+
+function removeThinkingIndicator() {
+  const thinkingEl = $('#thinkingIndicator');
+  if (thinkingEl) thinkingEl.remove();
+}
+
+function scrollBottom(){
+  messages.scrollTop = messages.scrollHeight;
+}
+
+// Simple rule-based recommendation engine
+function coverageEstimate(profile){
+  // Basic heuristic: base = 10x annual income for life cover
+  const baseLife = (profile.income || 0) * 10;
+  
+  // Adjust for family/dependents
+  const familyFactor = 1 + (profile.family * 0.25);
+  
+  // Age reduces need for very large life cover (simple)
+  const ageFactor = (profile.age && profile.age > 50) ? 0.75 : 1.0;
+  
+  // Health penalty increases premium but increases recommended cover if poor
+  const healthFactor = profile.health === 'poor' ? 1.15 : (profile.health === 'average' ? 1.05 : 1.0);
+  
+  const recommendedLife = Math.round(baseLife * familyFactor * ageFactor * healthFactor / 1000) * 1000;
+  
+  // TPD recommendation: typically 50-100% of life cover depending on job risk
+  let tpdPercent = profile.risk === 'high' ? 0.8 : (profile.risk === 'low' ? 0.5 : 0.65);
+  const recommendedTPD = Math.round(recommendedLife * tpdPercent / 1000) * 1000;
+  
+  // Income protection: recommend 60% of monthly income for 2 years replacement if no assets
+  const monthlyIncome = (profile.income || 0) / 12;
+  const recommendedIncomeProtMonthly = Math.round((monthlyIncome * 0.6) / 10) * 10;
+  const recommendedIncomeProtPeriodMonths = 24;
+  
+  // Trauma: a flat baseline influenced by family size
+  const recommendedTrauma = (profile.family >=2) ? 60000 : 40000;
+  
+  return {
+    life: recommendedLife,
+    tpd: recommendedTPD,
+    incomeProt: {monthly: recommendedIncomeProtMonthly, months: recommendedIncomeProtPeriodMonths},
+    trauma: recommendedTrauma
+  };
+}
+
+// Simulated market & predictive analytics (mock)
+function marketSignal(product){
+  // In real system, you'd query historical data & model results
+  // Here: fake a trending health for clarity
+  const signals = {
+    life: {trend: 'stable', premiumTrend: 'moderate', confidence: 0.88},
+    tpd: {trend: 'increasing', premiumTrend: 'high', confidence: 0.72},
+    trauma: {trend: 'stable', premiumTrend: 'low', confidence: 0.82},
+    incomeProt: {trend: 'increasing', premiumTrend: 'moderate', confidence: 0.80}
+  };
+  return signals[product] || {trend:'unknown', confidence:0.5};
+}
+
+// Format currency
+const fmt = n => (typeof n === 'number') ? ('$' + n.toLocaleString()) : n;
+
+// Build recommendation message (rich HTML)
+function buildRecommendationHTML(profile){
+  const est = coverageEstimate(profile);
+  const lifeSig = marketSignal('life');
+  const tpdSig = marketSignal('tpd');
+  const incSig = marketSignal('incomeProt');
+  const traSig = marketSignal('trauma');
+  
+  // Compose HTML card
+  return `<div class="rec-title">
+    <div style="flex:1">
+      <strong>Personalized Recommendation</strong>
+      <div class="small">For <strong>${profile.name || 'user'}</strong> · Age ${profile.age || '—'}</div>
+    </div>
+    <div class="pill">Confidence: ${(lifeSig.confidence*100).toFixed(0)}%</div>
+  </div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+    <div class="rec-card">
+      <strong>Life Cover</strong>
+      <div class="small">Recommended lump-sum inside super</div>
+      <div style="font-size:18px;font-weight:700">${fmt(est.life)}</div>
+      <div class="small">Market trend: ${lifeSig.trend} · Premium trend: ${lifeSig.premiumTrend}</div>
+      <div class="small">Reason: Income replacement × dependents × health factor</div>
+    </div>
+    <div class="rec-card">
+      <strong>TPD (Total & Permanent Disability)</strong>
+      <div class="small">Recommend ~${Math.round(est.tpd/est.life*100)}% of life cover</div>
+      <div style="font-size:18px;font-weight:700">${fmt(est.tpd)}</div>
+      <div class="small">Market trend: ${tpdSig.trend} · Premium trend: ${tpdSig.premiumTrend}</div>
+    </div>
+    <div class="rec-card">
+      <strong>Income Protection</strong>
+      <div class="small">Monthly replacement inside/outside super (prefer outside)</div>
+      <div style="font-size:18px;font-weight:700">${fmt(est.incomeProt.monthly)} /month</div>
+      <div class="small">Recommend for ${est.incomeProt.months} months</div>
+      <div class="small">Market trend: ${incSig.trend}</div>
+    </div>
+    <div class="rec-card">
+      <strong>Trauma / Critical Illness</strong>
+      <div class="small">Lump-sum for medical & recovery costs</div>
+      <div style="font-size:18px;font-weight:700">${fmt(est.trauma)}</div>
+      <div class="small">Market trend: ${traSig.trend}</div>
+    </div>
+  </div>
+  <div style="display:flex;gap:10px;margin-top:12px">
+    <button id="saveRec" class="btn">Save Recommendation</button>
+    <button id="exportRec" class="action-btn">Export JSON</button>
+  </div>
+  <div class="small meta" style="margin-top:8px;color:var(--muted)">
+    Notes: These recommendations are heuristic estimates for demonstration. For purchase decisions, consult licensed advisers and confirm product suitability.
+  </div>`;
+}
+
+// Enhanced knowledge base for insurance advice
+const knowledgeBase = {
+  greetings: [
+    "Hello! I'm InsureAI, your superannuation insurance assistant.",
+    "Hi there! I'm here to help with your insurance questions.",
+    "Welcome! I specialize in superannuation insurance advice."
+  ],
+  
+  tpd: {
+    definition: "TPD (Total and Permanent Disability) insurance provides a lump sum payment if you become totally and permanently disabled and are unable to work.",
+    insideSuper: "TPD inside superannuation is generally more cost-effective as premiums are paid from your super balance, but benefits may be limited to returning to 'any occupation' rather than 'own occupation'.",
+    recommendation: "For most people, I recommend having some TPD coverage inside super to reduce out-of-pocket costs, supplemented with additional coverage outside super if your occupation requires specific protection."
+  },
+  
+  trauma: {
+    definition: "Trauma insurance (also called critical illness insurance) provides a lump sum payment if you're diagnosed with a specified serious illness or condition.",
+    commonConditions: "Typically covers heart attack, stroke, cancer, and other major medical conditions.",
+    recommendation: "Consider trauma insurance if you have family history of serious illness or if you want financial protection against medical costs and lifestyle adjustments."
+  },
+  
+  incomeProtection: {
+    definition: "Income protection insurance provides regular payments (usually up to 75% of your income) if you're unable to work due to illness or injury.",
+    waitingPeriod: "Typical waiting periods are 30, 60, or 90 days before benefits begin.",
+    benefitPeriod: "Benefits can continue for 2 years, 5 years, or until age 65 depending on the policy.",
+    tax: "Premiums for income protection insurance are generally tax-deductible when held outside super."
+  },
+  
+  lifeInsurance: {
+    insideSuper: "Life insurance inside superannuation is typically cheaper as premiums are paid from pre-tax dollars, but may have limitations on benefit amounts and beneficiaries.",
+    outsideSuper: "Life insurance outside super offers more control over policy terms and beneficiaries but is paid with after-tax dollars.",
+    recommendation: "A combination approach often works best - basic coverage inside super supplemented with additional coverage outside super if needed."
+  },
+  
+  superannuation: {
+    advice: "Superannuation funds typically offer default insurance coverage, but it's important to review whether this meets your actual needs.",
+    cost: "Insurance through super is generally cheaper due to group buying power and tax advantages.",
+    limitations: "Be aware that insurance through super may have stricter definitions (especially for TPD) and may not cover all circumstances."
+  }
+};
+
+// Enhanced response generator with thinking simulation
+async function generateResponse(userText) {
+  // Add thinking indicator
+  addThinkingIndicator();
+  
+  // Simulate processing time (between 1-3 seconds)
+  const thinkingTime = 1000 + Math.random() * 2000;
+  
+  return new Promise(resolve => {
+    setTimeout(() => {
+      removeThinkingIndicator();
+      
+      const text = userText.toLowerCase();
+      let response = "";
+      
+      // Handle greetings
+      if (/hello|hi|hey|greetings|good morning|good afternoon/.test(text)) {
+        const greeting = knowledgeBase.greetings[Math.floor(Math.random() * knowledgeBase.greetings.length)];
+        response = `${greeting} How can I help with your insurance needs today?`;
+      }
+      // Handle TPD questions
+      else if (/tpd|total.*permanent.*disability|disability.*cover/.test(text)) {
+        if (/what.*is|define|explain/.test(text)) {
+          response = knowledgeBase.tpd.definition;
+          if (/inside.*super|superannuation/.test(text)) {
+            response += " " + knowledgeBase.tpd.insideSuper;
+          }
+          if (/recommend|should i|advice/.test(text)) {
+            response += " " + knowledgeBase.tpd.recommendation;
+          }
+        } else {
+          response = "For TPD insurance, I recommend considering both inside and outside super options. ";
+          response += knowledgeBase.tpd.recommendation;
+          
+          if (profile.savedAt && profile.income) {
+            const est = coverageEstimate(profile);
+            response += ` Based on your profile, I'd suggest around ${fmt(est.tpd)} in TPD coverage.`;
+          }
+        }
+      }
+      // Handle trauma questions
+      else if (/trauma|critical.*illness|serious.*illness/.test(text)) {
+        if (/what.*is|define|explain/.test(text)) {
+          response = knowledgeBase.trauma.definition + " " + knowledgeBase.trauma.commonConditions;
+        } else {
+          response = knowledgeBase.trauma.recommendation;
+          
+          if (profile.savedAt && profile.income) {
+            const est = coverageEstimate(profile);
+            response += ` Based on your profile, I'd suggest around ${fmt(est.trauma)} in trauma coverage.`;
+          }
+        }
+      }
+      // Handle income protection questions
+      else if (/income.*protection|income.*cover|salary.*continuance/.test(text)) {
+        if (/what.*is|define|explain/.test(text)) {
+          response = knowledgeBase.incomeProtection.definition;
+        } else if (/waiting.*period|how.*long.*wait/.test(text)) {
+          response = `Income protection typically has ${knowledgeBase.incomeProtection.waitingPeriod} waiting periods. `;
+          response += `The most common is 30 days for office workers and 90 days for manual workers.`;
+        } else if (/how.*much|benefit|cover.*amount/.test(text)) {
+          response = `Income protection typically covers up to 75% of your pre-disability income. `;
+          if (profile.savedAt && profile.income) {
+            const est = coverageEstimate(profile);
+            response += `Based on your income of ${fmt(profile.income)}, I'd recommend around ${fmt(est.incomeProt.monthly)} per month.`;
+          }
+        } else {
+          response = "For income protection, consider both the waiting period and benefit period that suit your needs. ";
+          response += knowledgeBase.incomeProtection.tax;
+        }
+      }
+      // Handle life insurance questions
+      else if (/life.*insurance|life.*cover|death.*cover/.test(text)) {
+        if (/inside.*super|superannuation/.test(text)) {
+          response = knowledgeBase.lifeInsurance.insideSuper;
+        } else if (/outside.*super/.test(text)) {
+          response = knowledgeBase.lifeInsurance.outsideSuper;
+        } else {
+          response = knowledgeBase.lifeInsurance.recommendation;
+          
+          if (profile.savedAt && profile.income) {
+            const est = coverageEstimate(profile);
+            response += ` Based on your profile, I'd suggest around ${fmt(est.life)} in life coverage.`;
+          }
+        }
+      }
+      // Handle superannuation questions
+      else if (/super|superannuation/.test(text)) {
+        response = knowledgeBase.superannuation.advice + " " + knowledgeBase.superannuation.cost;
+        
+        if (/limit|restrict|drawback/.test(text)) {
+          response += " " + knowledgeBase.superannuation.limitations;
+        }
+      }
+      // Handle recommendations
+      else if (/recommend|suggest|advice|what.*should|how.*much.*cover/.test(text)) {
+        if (!profile.savedAt || !profile.income || !profile.age) {
+          response = "I need more information about you to provide personalized recommendations. ";
+          response += "Please fill in your profile details on the left and click 'Save Profile'.";
+        } else {
+          // Return recommendation object instead of text
+          return resolve({type: 'recommendation', html: buildRecommendationHTML(profile)});
+        }
+      }
+      // Handle thanks
+      else if (/thank|thanks|appreciate|grateful/.test(text)) {
+        response = "You're welcome! I'm happy to help with your insurance questions. Is there anything else you'd like to know?";
+      }
+      // Default response for unknown queries
+      else {
+        response = "I specialize in superannuation and insurance advice. ";
+        response += "You can ask me about life insurance, TPD, trauma cover, income protection, or how these work inside superannuation. ";
+        response += "Try asking: 'What is TPD insurance?' or 'How much life cover do I need?'";
+      }
+      
+      resolve(response);
+    }, thinkingTime);
+  });
+}
+
+// Event handlers
+$('saveProfile').addEventListener('click', ()=>{
+  saveProfile();
+});
+
+$('resetProfile').addEventListener('click', ()=>{
+  resetProfile();
+});
+
+$('exportProfile').addEventListener('click', ()=>{
+  const data = JSON.stringify(profile, null, 2);
+  const blob = new Blob([data],{type:'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'insure_profile.json';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+});
+
+$('clearStorage').addEventListener('click', ()=>{
+  if (confirm('Clear saved profile & recommendations?')) {
+    resetProfile();
+    localStorage.removeItem('insure_recommendation_v1');
+    addBotMessage('Cleared your saved data.');
+  }
+});
+
+// Chat send flow
+$('sendBtn').addEventListener('click', async ()=>{
+  const text = $('userInput').value.trim();
+  if (!text) return;
+  
+  addUserMessage(text);
+  $('userInput').value = '';
+  
+  try {
+    const res = await generateResponse(text);
+    
+    if (res && res.type === 'recommendation') {
+      // rich html recommendation
+      addBotMessage('', true);
+      const last = messages.lastElementChild;
+      last.className = 'msg bot';
+      last.innerHTML = res.html;
+      
+      // attach listeners for save/export in the injected HTML
+      setTimeout(()=>{
+        const saveBtn = $('#saveRec');
+        const exportBtn = $('#exportRec');
+        
+        if (saveBtn) saveBtn.addEventListener('click', ()=>{
+          localStorage.setItem('insure_recommendation_v1', JSON.stringify({
+            profile, 
+            recommendation: coverageEstimate(profile), 
+            savedAt: Date.now()
+          }));
+          addBotMessage('Recommendation saved to local storage.');
+        });
+        
+        if (exportBtn) exportBtn.addEventListener('click', ()=>{
+          const obj = {profile, recommendation: coverageEstimate(profile)};
+          const blob = new Blob([JSON.stringify(obj,null,2)],{type:'application/json'});
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = 'recommendation.json';
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          URL.revokeObjectURL(url);
+        });
+      }, 80);
+    } else {
+      addBotMessage(res);
+    }
+  } catch (err) {
+    removeThinkingIndicator();
+    addBotMessage('Sorry, something went wrong. Try again.');
+    console.error(err);
+  }
+});
+
+// Press Enter to send (Ctrl+Enter for new line)
+$('userInput').addEventListener('keydown', (e)=>{
+  if (e.key === 'Enter' && !e.shiftKey) {
+    e.preventDefault();
+    if (e.ctrlKey || e.metaKey) {
+      // Insert new line
+      const start = e.target.selectionStart;
+      const end = e.target.selectionEnd;
+      e.target.value = e.target.value.substring(0, start) + '\n' + e.target.value.substring(end);
+      e.target.selectionStart = e.target.selectionEnd = start + 1;
+    } else {
+      $('sendBtn').click();
+    }
+  }
+});
+
+// Welcome function
+function welcome(){
+  addBotMessage("Hello! I'm InsureAI — your superannuation insurance assistant. I help you choose Life, TPD, Trauma and Income Protection based on your personal profile. Type 'recommend' to start or fill your profile on the left and click Save Profile.");
+}
+
+// Load initial
+loadProfile();
+welcome();
+</script>
+</body>
+</html>
